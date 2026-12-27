@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grand Quiz World of Warships – PC</title>
+<style>
+:root{color-scheme:dark;--bg:#071522;--panel:#10283a;--panel2:#17384e;--text:#eef6fb;--muted:#aac0cf;--accent:#39c6a5;--gold:#ffd166;--danger:#ff7777}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,Segoe UI,sans-serif;background:linear-gradient(145deg,#06111c,#102d43);color:var(--text);min-height:100vh}
+main{width:min(900px,94%);margin:32px auto}.hero{padding:28px;border-radius:20px;background:linear-gradient(120deg,#12344a,#0c2132);border:1px solid #2b5066}
+h1{margin:0 0 8px;font-size:clamp(1.7rem,5vw,2.5rem)}h2{margin-top:0}.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid #25465b;border-radius:16px;padding:22px;margin-top:18px}
+button,input{font:inherit}input{width:100%;padding:13px;border-radius:10px;border:1px solid #45677b;background:#081b29;color:white;margin:8px 0 16px}
+button{border:0;border-radius:10px;padding:12px 18px;background:var(--accent);color:#062018;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#29485d;color:white}.option{display:block;width:100%;text-align:left;margin:10px 0;background:#1a3b51;color:white;border:1px solid #3c6178}.option.selected{outline:2px solid var(--accent);background:#20536a}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.bar{height:10px;background:#294357;border-radius:20px;overflow:hidden;margin:12px 0}.bar>div{height:100%;background:var(--accent);width:100%;transition:width .2s linear}
+.hidden{display:none!important}.tag{display:inline-block;padding:4px 10px;border-radius:30px;background:#23485d;color:#c9e8f4;font-size:.85rem}.feedback{color:var(--gold);min-height:24px}.small{font-size:.9rem}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px;border-bottom:1px solid #29485d}.table th{color:var(--muted)}.rank{color:var(--gold);font-weight:bold}
+footer{padding:24px;text-align:center;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body><main>
+<section class="hero"><span class="tag">Édition PC</span><h1>⚓ Grand Quiz World of Warships</h1><p class="muted">20 questions • 30 secondes par question • Classement des joueurs</p></section>
+<section id="setup" class="panel">
+<h2>Prêt à jouer ?</h2><p class="muted">Saisis ton pseudo Discord. Une seule tentative est enregistrée par partie ; tu peux rejouer ensuite.</p>
+<label for="nick">Pseudo Discord</label><input id="nick" maxlength="32" placeholder="Ex. Capitaine42" autocomplete="nickname">
+<button id="start">Commencer le quiz</button><p id="setupMsg" class="feedback"></p>
+</section>
+<section id="game" class="panel hidden">
+<div class="row"><span id="counter" class="tag">Question 1/20</span><span id="clock" class="tag">30 s</span></div>
+<div class="bar"><div id="timerBar"></div></div>
+<h2 id="question"></h2><p id="instruction" class="muted small"></p><div id="options"></div>
+<p id="feedback" class="feedback"></p><div class="row"><span id="earned" class="muted small"></span><button id="submit" disabled>Valider la réponse</button></div>
+</section>
+<section id="result" class="panel hidden"><h2>Résultat de la partie</h2><p id="summary"></p><p id="saveStatus" class="feedback"></p><button id="again">Rejouer</button> <button class="secondary" id="showBoard">Voir le classement</button></section>
+<section id="board" class="panel"><div class="row"><div><h2>🏆 Classement général</h2><p class="muted small">Meilleurs scores enregistrés</p></div><button class="secondary" id="refresh">Actualiser</button></div><div id="boardContent" class="muted">Configure la connexion à la base de données pour afficher le classement partagé.</div></section>
+</main><footer>Quiz communautaire non officiel • World of Warships est une marque de Wargaming</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* CONFIGURATION : remplace ces deux valeurs par celles de ton projet Supabase. */
+const SUPABASE_URL = "sb_publishable_nB6doHV01wK-xRxl6ZrU-Q_Enfx8iOx";
+const SUPABASE_ANON_KEY = "sb_secret_yliazZsBP8g3S20btLpxvg_UjvDbPcq";
+const dbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("COLLER_ICI");
+const db = dbReady ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+
+const Q = [
+["Quelle classe est principalement spécialisée dans la capture des zones et le harcèlement à la torpille ?",["Cuirassé","Destroyer","Porte-avions","Croiseur lourd"],1,"Le destroyer est généralement rapide, discret et adapté à la capture ainsi qu'aux attaques à la torpille."],
+["Que représente la citadelle d'un navire ?",["La zone regroupant ses éléments vitaux","La zone de lancement des avions","La réserve de consommables","Le système de commande des tourelles"],0,"La citadelle protège les éléments vitaux du navire et constitue une zone particulièrement importante."],
+["Un destroyer est généralement détectable à plus courte distance qu'un cuirassé.",["Vrai","Faux"],0,"Les destroyers possèdent généralement une portée de détectabilité de surface plus faible que les cuirassés."],
+["Quel est le rôle principal d'un porte-avions ?",["Capturer les bases uniquement","Combattre uniquement au corps-à-corps","Projeter sa puissance de feu grâce à ses avions","Bloquer les obus avec son blindage"],2,"Le porte-avions frappe à distance avec ses escadrilles et peut contribuer à la reconnaissance."],
+["Que signifie jouer en kite ?",["Avancer droit vers l'ennemi","S'éloigner en combattant tout en esquivant","Rester immobile derrière une île","Se rapprocher pour lancer des torpilles"],1,"Le kite consiste à maintenir la distance tout en tirant et en esquivant."],
+["Quelles actions peuvent aider un destroyer à rester discret ? (Plusieurs réponses)",["Éviter de tirer inutilement","Utiliser correctement la fumée","Se placer systématiquement à moins de 2 km d'un cuirassé","Profiter des îles pour rompre la ligne de vue"],[0,1,3],"Tirer peut augmenter temporairement la détectabilité ; fumée et relief peuvent aider selon les conditions."],
+["Les obus HE peuvent provoquer des incendies sur les navires adverses.",["Vrai","Faux"],0,"Les obus explosifs HE peuvent provoquer des incendies en plus de leurs dégâts directs."],
+["Quel type d'obus est généralement privilégié pour rechercher une citadelle, lorsque l'angle et le blindage le permettent ?",["HE","AP","Obus fumigènes","Obus de signalisation"],1,"Les obus AP peuvent pénétrer le blindage et infliger de lourds dégâts à la citadelle."],
+["À quoi sert principalement le consommable Réparation ?",["Augmenter la portée des canons","Restaurer une partie des points de structure récupérables","Rendre le navire invisible","Accélérer uniquement les tourelles"],1,"Le consommable restaure une partie des dégâts récupérables selon les règles du jeu."],
+["Une pénétration qui ne touche pas la citadelle peut tout de même infliger des dégâts.",["Vrai","Faux"],0,"Une pénétration classique inflige des dégâts sans être une pénétration de citadelle."],
+["Quels éléments influencent les tirs de canons principaux ? (Plusieurs réponses)",["La dispersion des obus","La distance à la cible","La couleur du camouflage uniquement","Les caractéristiques de précision du navire"],[0,1,3],"La dispersion, la distance et les paramètres de précision du navire influencent les performances de tir."],
+["Un navire peut être détecté par un avion sans être détecté par les navires de surface.",["Vrai","Faux"],0,"Les portées de détectabilité aérienne et de surface sont distinctes."],
+["Quel est l'intérêt principal d'une île dans le positionnement d'un croiseur ?",["Bloquer toutes les torpilles","Se protéger de certaines lignes de tir ennemies","Augmenter automatiquement les dégâts","Rendre le navire invulnérable"],1,"Une île peut couper la ligne de vue et protéger le croiseur des tirs directs."],
+["Quel est le principal danger d'un cuirassé qui avance seul sans soutien ?",["Il ne peut plus tirer","Il peut devenir une cible facile pour plusieurs adversaires","Il perd automatiquement son blindage","Il perd immédiatement ses consommables"],1,"Un cuirassé isolé peut subir les tirs concentrés, les torpilles et les attaques aériennes."],
+["Les torpilles peuvent être repérées avant d'atteindre leur cible.",["Vrai","Faux"],0,"Les torpilles ont une portée de détectabilité et peuvent être repérées avant l'impact."],
+["Quel est l'objectif principal de la capture d'une zone dans les modes à points de contrôle ?",["Obtenir des points pour son équipe","Augmenter la portée des torpilles","Réparer tous les navires alliés","Désactiver les avions ennemis"],0,"La capture contribue à l'accumulation de points de victoire."],
+["Quelles situations peuvent rendre un navire plus vulnérable aux torpilles ? (Plusieurs réponses)",["Naviguer en ligne droite à vitesse constante","Ne pas surveiller les zones probables de lancement","Effectuer des changements de cap adaptés","S'approcher sans précaution d'un destroyer ennemi"],[0,1,3],"Une trajectoire prévisible et l'absence de vigilance facilitent les attaques de torpilles."],
+["Que désigne le blindage incliné ?",["Un blindage qui change automatiquement d'épaisseur","Une plaque présentée sous un angle par rapport à l'obus","Une plaque qui absorbe tous les obus","Un blindage réservé aux porte-avions"],1,"L'angle de la plaque augmente l'épaisseur effective traversée et influence les ricochets."],
+["Un sous-marin peut utiliser sa profondeur pour modifier sa situation de détection et d'engagement.",["Vrai","Faux"],0,"La profondeur influence les conditions de détection et les interactions avec les autres classes."],
+["Dans un mode à points de victoire, quelle situation peut déclencher une victoire immédiate par les points ?",["Avoir le plus de navires encore en vie","Atteindre le seuil de points prévu par le mode","Avoir tiré le plus grand nombre d'obus","Avoir infligé le plus de dégâts sans tenir compte des objectifs"],1,"Atteindre le seuil de points fixé par le mode peut déclencher immédiatement la victoire."]
+];
+let idx=0,score=0,correct=0,totalTime=0,startedAt=0,deadline=0,tick=null,chosen=new Set(),locked=false,nickname="",answers=[];
+const $=id=>document.getElementById(id);
+function show(id){$(id).classList.remove("hidden")}function hide(id){$(id).classList.add("hidden")}
+$("start").onclick=()=>{nickname=$("nick").value.trim();if(!nickname){$("setupMsg").textContent="Entre ton pseudo Discord pour commencer.";return}if(nickname.length<2){$("setupMsg").textContent="Le pseudo doit contenir au moins 2 caractères.";return}idx=0;score=0;correct=0;totalTime=0;answers=[];hide("setup");hide("result");show("game");renderQ()};
+function renderQ(){locked=false;chosen.clear();$("feedback").textContent="";$("earned").textContent="";$("submit").disabled=true;
+const q=Q[idx];$("counter").textContent=`Question ${idx+1}/${Q.length}`;$("question").textContent=q[0];$("instruction").textContent=Array.isArray(q[2])?"Plusieurs réponses possibles. Sélectionne toutes les bonnes réponses.":"Une seule réponse.";
+$("options").innerHTML="";q[1].forEach((label,i)=>{const b=document.createElement("button");b.className="option";b.textContent=String.fromCharCode(65+i)+". "+label;b.onclick=()=>{if(locked)return;if(Array.isArray(q[2])){chosen.has(i)?chosen.delete(i):chosen.add(i)}else{chosen.clear();chosen.add(i)}[...$("options").children].forEach((el,j)=>el.classList.toggle("selected",chosen.has(j)));$("submit").disabled=chosen.size===0};$("options").appendChild(b)});
+startedAt=Date.now();deadline=startedAt+30000;clearInterval(tick);tick=setInterval(updateTimer,100);updateTimer()}
+function updateTimer(){let left=Math.max(0,deadline-Date.now());$("clock").textContent=(left/1000).toFixed(1)+" s";$("timerBar").style.width=(left/30000*100)+"%";if(left<=0){clearInterval(tick);grade(true)}}
+$("submit").onclick=()=>grade(false);
+function grade(timeout){if(locked)return;locked=true;clearInterval(tick);const q=Q[idx],elapsed=Math.min(30,(Date.now()-startedAt)/1000);totalTime+=elapsed;const expected=Array.isArray(q[2])?q[2]:[q[2]],given=[...chosen].sort((a,b)=>a-b);const ok=!timeout&&expected.length===given.length&&expected.every((v,i)=>v===given[i]);let points=ok?100+Math.max(0,Math.floor((30-elapsed)*2)):0;score+=points;if(ok)correct++;answers.push({question:idx+1,ok,elapsed});$("feedback").textContent=timeout?"Temps écoulé !":ok?"Bonne réponse ! "+q[3]:"Réponse incorrecte. "+q[3];$("earned").textContent=ok?`+${points} points`:"0 point";[...$("options").children].forEach(b=>b.disabled=true);$("submit").disabled=true;$("submit").textContent=idx===Q.length-1?"Terminer":"Question suivante";$("submit").onclick=nextQuestion}
+function nextQuestion(){idx++;if(idx<Q.length){$("submit").textContent="Valider la réponse";$("submit").onclick=()=>grade(false);renderQ()}else finish()}
+async function finish(){hide("game");show("result");$("summary").textContent=`${nickname} : ${score} points • ${correct}/${Q.length} bonnes réponses (${Math.round(correct/Q.length*100)} %) • ${totalTime.toFixed(1)} secondes.`;if(!dbReady){$("saveStatus").textContent="Le quiz fonctionne, mais le classement partagé n'est pas encore connecté. Termine la configuration Supabase indiquée dans le guide.";return}const {error}=await db.from("quiz_scores").insert({nickname,score,correct_count:correct,total_time_seconds:Number(totalTime.toFixed(2))});$("saveStatus").textContent=error?"Impossible d'enregistrer le score : "+error.message:"Ton résultat a été enregistré dans le classement partagé.";loadBoard()}
+$("again").onclick=()=>{hide("result");show("setup");$("submit").textContent="Valider la réponse";$("submit").onclick=()=>grade(false)};
+$("showBoard").onclick=()=>{$("board").scrollIntoView({behavior:"smooth"});loadBoard()};
+$("refresh").onclick=loadBoard;
+async function loadBoard(){if(!dbReady){$("boardContent").textContent="Classement partagé indisponible tant que Supabase n'est pas configuré.";return}const {data,error}=await db.from("quiz_scores").select("nickname,score,correct_count,total_time_seconds,created_at").order("score",{ascending:false}).order("total_time_seconds",{ascending:true}).limit(50);if(error){$("boardContent").textContent="Erreur de chargement : "+error.message;return}if(!data.length){$("boardContent").textContent="Aucun résultat pour le moment.";return}const t=document.createElement("table");t.className="table";t.innerHTML="<thead><tr><th>Rang</th><th>Pseudo</th><th>Points</th><th>Réussite</th><th>Temps</th></tr></thead>";const body=document.createElement("tbody");data.forEach((r,i)=>{const tr=document.createElement("tr");[i+1,r.nickname,r.score,Math.round(r.correct_count/20*100)+" %",Number(r.total_time_seconds).toFixed(1)+" s"].forEach((v,j)=>{const td=document.createElement("td");td.textContent=v;if(j===0)td.className="rank";tr.appendChild(td)});body.appendChild(tr)});t.appendChild(body);$("boardContent").replaceChildren(t)}
+loadBoard();
+</script></body></html>
