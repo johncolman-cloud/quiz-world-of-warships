@@ -35,7 +35,7 @@ footer{padding:24px;text-align:center;color:var(--muted);font-size:.85rem}
 <script>
 /* CONFIGURATION : remplace ces deux valeurs par celles de ton projet Supabase. */
 const SUPABASE_URL = "sb_publishable_nB6doHV01wK-xRxl6ZrU-Q_Enfx8iOx";
-const SUPABASE_ANON_KEY = "sb_secret_yliazZsBP8g3S20btLpxvg_UjvDbPcq";
+const SUPABASE_ANON_KEY = "COLLE ICI CLE SECRETE";
 const dbReady = SUPABASE_URL.startsWith("https://") && !SUPABASE_ANON_KEY.includes("sb_secret_yliazZsBP8g3S20btLpxvg_UjvDbPcq");
 const db = dbReady ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
 
