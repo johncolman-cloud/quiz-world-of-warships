@@ -87,7 +87,7 @@ function grade(timeout){
   score+=points;if(ok)correct++;
   const correctText=currentQuestion[2].map(i=>String.fromCharCode(65+i)+". "+currentQuestion[1][i]).join(" ; ");
   const explanation=timeout?"Temps écoulé !":ok?"Bonne réponse !":"Réponse incorrecte.";
-  $("feedbackTitle").textContent=timeout?"Temps écoulé":ok?"Bonne réponse !":"Réponse incorrecte";
+  $("feedbackTitle").textContent=timeout?"Temps écoulé":ok?"":"Réponse incorrecte";
   $("feedback").textContent=explanation+" Bonne réponse : "+correctText+". "+currentQuestion[3];
   $("earned").textContent=ok?`+${points} points`:"0 point";
   $("phase").textContent="Chronomètre arrêté : lis la correction, puis clique sur Suivant quand tu es prêt.";
