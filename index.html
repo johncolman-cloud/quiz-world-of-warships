@@ -11,7 +11,7 @@ h1{margin:0 0 8px;font-size:clamp(1.7rem,5vw,2.5rem)}h2{margin-top:0}.muted{colo
 button,input{font:inherit}input{width:100%;padding:13px;border-radius:10px;border:1px solid #45677b;background:#081b29;color:white;margin:8px 0 16px}
 button{border:0;border-radius:10px;padding:12px 18px;background:var(--accent);color:#062018;font-weight:750;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#29485d;color:white}.option{display:block;width:100%;text-align:left;margin:10px 0;background:#1a3b51;color:white;border:1px solid #3c6178}.option.selected{outline:2px solid var(--accent);background:#20536a}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.bar{height:10px;background:#294357;border-radius:20px;overflow:hidden;margin:12px 0}.bar>div{height:100%;background:var(--accent);width:100%;transition:width .2s linear}
-.hidden{display:none!important}.tag{display:inline-block;padding:4px 10px;border-radius:30px;background:#23485d;color:#c9e8f4;font-size:.85rem}.feedback{color:var(--gold);min-height:24px}.small{font-size:.9rem}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px;border-bottom:1px solid #29485d}.table th{color:var(--muted)}.rank{color:var(--gold);font-weight:bold}
+.hidden{display:none!important}.tag{display:inline-block;padding:4px 10px;border-radius:30px;background:#23485d;color:#c9e8f4;font-size:.85rem}.feedback{color:var(--gold);min-height:24px}.feedback-panel{margin:18px 0;padding:16px 18px;border:1px solid #5b7788;border-left:5px solid var(--gold);border-radius:12px;background:#0a1e2c}.feedback-panel strong{display:block;color:var(--gold);font-size:1.08rem;margin-bottom:6px}.feedback-panel p{margin:6px 0}.option.correct-option{border:2px solid var(--accent);background:#164a45}.option.wrong-option{border:2px solid var(--danger);background:#512d39}#next{background:var(--gold);color:#241b06;font-size:1rem;min-width:190px}.small{font-size:.9rem}.table{width:100%;border-collapse:collapse}.table th,.table td{text-align:left;padding:10px;border-bottom:1px solid #29485d}.table th{color:var(--muted)}.rank{color:var(--gold);font-weight:bold}
 footer{padding:24px;text-align:center;color:var(--muted);font-size:.85rem}
 </style>
 </head>
@@ -21,16 +21,16 @@ footer{padding:24px;text-align:center;color:var(--muted);font-size:.85rem}
 <h2>Prêt à jouer ?</h2><p class="muted">Saisis ton pseudo Discord et choisis ton niveau. Une partie comporte 20 questions tirées au hasard dans une banque de 30 questions différentes selon le niveau.</p>
 <label for="nick">Pseudo Discord</label><input id="nick" maxlength="32" placeholder="Ex. Capitaine42" autocomplete="nickname">
 <label for="level">Niveau</label><select id="level" style="width:100%;padding:13px;border-radius:10px;border:1px solid #45677b;background:#081b29;color:white;margin:8px 0 16px"><option value="Facile">Facile</option><option value="Moyen">Moyen</option><option value="Expert">Expert</option></select>
-<button id="start">Commencer le quiz</button><p id="setupMsg" class="feedback"></p>
+<button id="start" type="button">Commencer le quiz</button><p id="setupMsg" class="feedback"></p>
 </section>
 <section id="game" class="panel hidden">
 <div class="row"><span id="counter" class="tag">Question 1/20</span><span id="clock" class="tag">30 s</span></div>
 <div class="bar"><div id="timerBar"></div></div>
 <h2 id="question"></h2><p id="instruction" class="muted small"></p><div id="options"></div>
-<p id="feedback" class="feedback"></p><div class="row"><span id="earned" class="muted small"></span><div><button id="submit" disabled>Valider la réponse</button><button id="next" class="secondary hidden">Suivant</button></div></div>
+<div id="feedbackPanel" class="feedback-panel hidden" role="status" aria-live="polite"><strong id="feedbackTitle">Correction</strong><p id="feedback" class="feedback"></p><p id="earned" class="muted small"></p></div><div class="row"><span id="phase" class="muted small">Choisis ta réponse avant la fin du chronomètre.</span><div><button id="submit" type="button" disabled>Valider la réponse</button><button id="next" type="button" class="hidden">Suivant →</button></div></div>
 </section>
-<section id="result" class="panel hidden"><h2>Résultat de la partie</h2><p id="summary"></p><p id="saveStatus" class="feedback"></p><button id="again">Rejouer</button> <button class="secondary" id="showBoard">Voir le classement</button></section>
-<section id="board" class="panel"><div class="row"><div><h2>🏆 Classement général</h2><p class="muted small">Meilleurs scores enregistrés avec le niveau choisi</p></div><button class="secondary" id="refresh">Actualiser</button></div><div id="boardContent" class="muted">Configure la connexion à la base de données pour afficher le classement partagé.</div></section>
+<section id="result" class="panel hidden"><h2>Résultat de la partie</h2><p id="summary"></p><p id="saveStatus" class="feedback"></p><button id="again" type="button">Rejouer</button> <button class="secondary" id="showBoard" type="button">Voir le classement</button></section>
+<section id="board" class="panel"><div class="row"><div><h2>🏆 Classement général</h2><p class="muted small">Meilleurs scores enregistrés avec le niveau choisi</p></div><button class="secondary" id="refresh" type="button">Actualiser</button></div><div id="boardContent" class="muted">Configure la connexion à la base de données pour afficher le classement partagé.</div></section>
 </main><footer>Quiz communautaire non officiel • World of Warships est une marque de Wargaming</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -60,23 +60,26 @@ function startGame(){
 }
 $("start").onclick=startGame;
 function renderQ(){
-  locked=false;chosen.clear();$("feedback").textContent="";$("earned").textContent="";$("submit").classList.remove("hidden");$("next").classList.add("hidden");$("submit").disabled=true;
+  locked=false;chosen.clear();$("feedback").textContent="";$("earned").textContent="";$("feedbackPanel").classList.add("hidden");$("feedbackTitle").textContent="Correction";$("phase").textContent="Choisis ta réponse avant la fin du chronomètre.";$("submit").classList.remove("hidden");$("next").classList.add("hidden");$("next").disabled=false;$("submit").disabled=true;
   currentQuestion=questions[idx];
   $("counter").textContent=`Question ${idx+1}/20 • ${level}`;$("question").textContent=currentQuestion[0];
   $("instruction").textContent=currentQuestion[2].length>1?"Plusieurs réponses possibles. Sélectionne toutes les bonnes réponses.":"Une seule réponse.";
   $("options").innerHTML="";
-  currentQuestion[1].forEach((label,i)=>{const b=document.createElement("button");b.className="option";b.textContent=String.fromCharCode(65+i)+". "+label;b.onclick=()=>{
+  currentQuestion[1].forEach((label,i)=>{const b=document.createElement("button");b.type="button";b.className="option";b.textContent=String.fromCharCode(65+i)+". "+label;b.onclick=()=>{
     if(locked)return;
     if(currentQuestion[2].length>1){chosen.has(i)?chosen.delete(i):chosen.add(i)}else{chosen.clear();chosen.add(i)}
     [...$("options").children].forEach((el,j)=>el.classList.toggle("selected",chosen.has(j)));
     $("submit").disabled=chosen.size===0;
   };$("options").appendChild(b)});
+  $("clock").textContent="30.0 s";$("timerBar").style.width="100%";
   startedAt=Date.now();deadline=startedAt+30000;clearInterval(tick);tick=setInterval(updateTimer,100);updateTimer();
 }
-function updateTimer(){const left=Math.max(0,deadline-Date.now());$("clock").textContent=(left/1000).toFixed(1)+" s";$("timerBar").style.width=(left/30000*100)+"%";if(left<=0){clearInterval(tick);grade(true)}}
+function updateTimer(){if(locked)return;const left=Math.max(0,deadline-Date.now());$("clock").textContent=(left/1000).toFixed(1)+" s";$("timerBar").style.width=(left/30000*100)+"%";if(left<=0){clearInterval(tick);grade(true)}}
 $("submit").onclick=()=>grade(false);
 function grade(timeout){
-  if(locked)return;locked=true;clearInterval(tick);
+  if(locked)return;
+  if(!timeout&&chosen.size===0)return;
+  locked=true;clearInterval(tick);
   const elapsed=Math.min(30,(Date.now()-startedAt)/1000);totalTime+=elapsed;
   const expected=currentQuestion[2],given=[...chosen].sort((a,b)=>a-b);
   const ok=!timeout&&expected.length===given.length&&expected.every((v,i)=>v===given[i]);
@@ -84,13 +87,27 @@ function grade(timeout){
   score+=points;if(ok)correct++;
   const correctText=currentQuestion[2].map(i=>String.fromCharCode(65+i)+". "+currentQuestion[1][i]).join(" ; ");
   const explanation=timeout?"Temps écoulé !":ok?"Bonne réponse !":"Réponse incorrecte.";
+  $("feedbackTitle").textContent=timeout?"Temps écoulé":ok?"Bonne réponse !":"Réponse incorrecte";
   $("feedback").textContent=explanation+" Bonne réponse : "+correctText+". "+currentQuestion[3];
   $("earned").textContent=ok?`+${points} points`:"0 point";
+  $("phase").textContent="Chronomètre arrêté : lis la correction, puis clique sur Suivant quand tu es prêt.";
+  $("clock").textContent="Temps arrêté";
+  $("feedbackPanel").classList.remove("hidden");
   $("submit").classList.add("hidden");
   $("next").classList.remove("hidden");
-  [...$("options").children].forEach(el=>{el.disabled=true;el.classList.remove("selected")});
+  [...$("options").children].forEach((el,i)=>{
+    el.disabled=true;
+    el.classList.remove("selected");
+    if(expected.includes(i))el.classList.add("correct-option");
+    else if(given.includes(i))el.classList.add("wrong-option");
+  });
 }
-$("next").onclick=()=>{idx++;if(idx<questions.length)renderQ();else finishGame()};
+$("next").onclick=()=>{
+  if(!locked)return;
+  $("next").disabled=true;
+  idx++;
+  if(idx<questions.length)renderQ();else finishGame();
+};
 async function finishGame(){
   hide("game");show("result");
   $("summary").textContent=`${nickname} • Niveau ${level} : ${score} points • ${correct}/20 bonnes réponses (${Math.round(correct/20*100)} %) • ${totalTime.toFixed(1)} secondes.`;
